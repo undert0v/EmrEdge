@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "edge-gateway"
+version = "0.1.0"
+description = "Edge gateway: Modbus TCP / OPC UA to MQTT with a durable SQLite outbox."
+requires-python = ">=3.11"
+# Core runtime dependencies (spec section 4 & 7).
+dependencies = [
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "pyyaml>=6.0",
+    "prometheus-client>=0.20.0",
+]
+
+# All pins below were checked on 2026-11-13 against PyPI project pages (GitHub
+# release pages for ruff). Use exact versions, never ranges; bump deliberately.
+[project.optional-dependencies]
+# pymodbus 4.0 is still in development; stay on the 3.x line. The unit-id
+# keyword (unit / slave / device_id) differs between versions: verify the
+# signature at runtime (spec 3.3) when the driver is written.
+modbus = ["pymodbus==3.16.1"]
+# asyncua 2.x is a major release: re-verify read_data_value etc. in F7.
+opcua = ["asyncua==2.1.0"]
+# Provisional (spec section 12, open question): aiomqtt vs paho. Decide in F4/F5
+# after checking the QoS 1 PUBACK behaviour of the chosen version.
+mqtt = ["aiomqtt==2.5.1"]
+dev = [
+    "ruff==0.17.3",
+    "mypy==2.4.1",
+    "pytest==9.1.1",
+    "pytest-asyncio==1.4.1",
+    "pytest-cov==7.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = ["scaffold.py"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "ASYNC", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+packages = ["edge_gateway"]
+strict = true
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+markers = [
+    "integration: uses real protocol servers or the Docker Compose environment",
+    "chaos: fault-injection tests (broker down, kill -9, disk full)",
+]
+
+[tool.coverage.run]
+source = ["edge_gateway"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true

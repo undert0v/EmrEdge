@@ -1,0 +1,66 @@
+services:
+  openplc:
+    build:
+      context: https://github.com/thiagoralves/OpenPLC_v3.git#b5d41356dab4aeadca0dd7ca64ba542f870b595d
+    entrypoint: ["python3", "/plant/run_openplc.py"]
+    volumes:
+      - ./plc:/plant:ro
+    init: true
+
+  opcua_sim:
+    build:
+      context: .
+      dockerfile: Dockerfile.opcua
+    init: true
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    ports:
+      - "127.0.0.1:1883:1883"
+    environment:
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?Set MQTT_PASSWORD in .env}
+    volumes:
+      - ./mosquitto/config:/etc/emredge-mosquitto:ro
+      - mosquitto_data:/mosquitto/data
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        mosquitto_passwd -c -b /tmp/emredge-passwd gateway "$$MQTT_PASSWORD"
+        cp /etc/emredge-mosquitto/acl /tmp/emredge-acl
+        chown mosquitto:mosquitto /tmp/emredge-passwd /tmp/emredge-acl
+        chmod 600 /tmp/emredge-passwd /tmp/emredge-acl
+        exec mosquitto -c /etc/emredge-mosquitto/mosquitto.conf
+
+  gateway:
+    build: .
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    stop_grace_period: 15s
+    depends_on:
+      - openplc
+      - opcua_sim
+      - mosquitto
+    environment:
+      MODBUS_HOST: openplc
+      OPCUA_ENDPOINT: opc.tcp://opcua_sim:4840/emredge/server/
+      MQTT_HOST: mosquitto
+      MQTT_USERNAME: gateway
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?Set MQTT_PASSWORD in .env}
+      MQTT_CLIENT_ID: ${MQTT_CLIENT_ID:-edge-gateway-01}
+      HTTP_HOST: 0.0.0.0
+      HEALTH_PORT: 9100
+      METRICS_PORT: 9100
+      OUTBOX_DB_PATH: /app/data/outbox.db
+      OUTBOX_MAX_ROWS: ${OUTBOX_MAX_ROWS:-100000}
+    ports:
+      - "127.0.0.1:9100:9100"
+    volumes:
+      - ./tags.yml:/app/tags.yml:ro
+      - gateway_data:/app/data
+
+volumes:
+  mosquitto_data:
+  gateway_data:

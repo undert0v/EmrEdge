@@ -1,0 +1,73 @@
+sources:
+  - id: line1_plc
+    type: modbus_tcp
+  - id: boiler_ua
+    type: opcua
+
+tags:
+  - name: line1.filler.counter
+    source: line1_plc
+    address: {type: holding, offset: 0}
+    dtype: uint16
+    poll_ms: 500
+
+  - name: line1.filler.temperature
+    source: line1_plc
+    address: {type: holding, offset: 10}
+    dtype: int16
+    scale: 0.1
+    unit: C
+    deadband: 0.5
+    emit: on_change_or_every_60s
+    poll_ms: 500
+
+  - name: line1.filler.running
+    source: line1_plc
+    address: {type: coil, offset: 0}
+    dtype: bool
+    poll_ms: 250
+    event: true
+
+  - name: line1.filler.fault
+    source: line1_plc
+    address: {type: coil, offset: 1}
+    dtype: bool
+    poll_ms: 250
+    event: true
+
+  - name: line1.boiler.temperature
+    source: boiler_ua
+    address: ns=2;s=Plant.Boiler.Temperature
+    dtype: float32
+    unit: C
+    deadband: 0.25
+    emit: on_change_or_every_60s
+    poll_ms: 500
+
+  - name: line1.boiler.pressure
+    source: boiler_ua
+    address: ns=2;s=Plant.Boiler.Pressure
+    dtype: float32
+    unit: bar
+    deadband: 0.05
+    poll_ms: 500
+
+  - name: line1.boiler.running
+    source: boiler_ua
+    address: ns=2;s=Plant.Boiler.Running
+    dtype: bool
+    event: true
+    poll_ms: 500
+
+  - name: line1.boiler.fault
+    source: boiler_ua
+    address: ns=2;s=Plant.Boiler.Fault
+    dtype: bool
+    event: true
+    poll_ms: 500
+
+  - name: line1.boiler.cycle_count
+    source: boiler_ua
+    address: ns=2;s=Plant.Boiler.CycleCount
+    dtype: uint32
+    poll_ms: 500

@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Secrets and runtime data (never commit)
+.env
+*.db
+*.db-wal
+*.db-shm
+data/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
